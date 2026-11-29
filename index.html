@@ -2,1161 +2,558 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Путь газа</title>
-
 <style>
-:root {
-  --blue: #1778be;
-  --blue-dark: #0c4e7d;
-  --orange: #ff9900;
-  --text: #f4f8fb;
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px 10px 35px;
+ font-family:Arial,sans-serif;color:white;text-align:center;
+ background:radial-gradient(ellipse at 50% 20%,#278bd2,#0861a7 65%,#064574);
+ min-height:100vh
+}
+h1{
+ margin:4px 0 7px;font-size:clamp(30px,6vw,48px);
+ color:#ffad43;text-shadow:0 3px 4px #75400e;
+ letter-spacing:2px
+}
+#levelInfo{font-size:17px;color:#d9ecff;margin:8px}
+.levels{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:15px}
+.levelBtn,.action{
+ border:0;border-radius:25px;padding:12px 17px;
+ font-size:14px;font-weight:bold;cursor:pointer;
+ color:#fff;background:linear-gradient(#238bd1,#07528c);
+ box-shadow:0 4px 0 #06416c
+}
+.levelBtn.active,.action{
+ color:#69400d;background:linear-gradient(#ffdc88,#e69b29);
+ box-shadow:0 4px 0 #a85e13
+}
+.levelBtn:disabled{opacity:.55;cursor:not-allowed}
+#instruction{font-size:17px;font-weight:bold;margin:15px 0 8px}
+#moves{font-size:16px;margin:8px}
+#status{min-height:25px;color:#d9efff;font-size:16px;margin:8px}
+#result{min-height:28px;font-size:18px;font-weight:bold;margin:12px}
+.game{
+ display:grid;
+ grid-template-columns:125px minmax(230px,500px) 180px;
+ gap:10px;justify-content:center;align-items:stretch;
+ max-width:850px;margin:15px auto
+}
+.side{position:relative;min-width:0}
+.devicePack{
+ position:absolute;left:50%;width:100%;
+ display:flex;flex-direction:column;align-items:center;
+ transform:translate(-50%,-50%)
+}
+.entry{top:var(--entry-y)}
+.exit{top:var(--exit-y)}
+.deviceLabel{
+ font-size:13px;font-weight:bold;
+ text-shadow:0 2px 3px #00345b;margin-bottom:10px
 }
 
-* {
-  box-sizing: border-box;
+/* ЗОЛОТИСТЫЙ ГАЗОВЫЙ КРАН */
+.faucet{width:100px;height:76px;position:relative}
+.faucetBody{
+ position:absolute;left:8px;top:31px;width:75px;height:35px;
+ border-radius:11px;
+ background:linear-gradient(145deg,#ffe6a1,#d38c27 48%,#895013);
+ border:3px solid #98631d;
+ box-shadow:inset 0 3px 5px #fff8,0 4px 5px #00345b
 }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: radial-gradient(ellipse at 50% 0%, #3192ce 0%, #1778be 52%, #0b4774 100%);
-  color: var(--text);
-  font-family: Arial, sans-serif;
-  display: flex;
-  justify-content: center;
+.faucetOutlet{
+ position:absolute;right:-5px;top:42px;width:37px;height:14px;
+ border-radius:0 8px 8px 0;
+ background:linear-gradient(#ffe49a,#bd7b20);
+ border:2px solid #895819
 }
-
-main {
-  width: min(100%, 1000px);
-  padding: 20px 12px 30px;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 12px;
+.faucetNeck{
+ position:absolute;left:29px;top:17px;width:15px;height:24px;
+ border-radius:5px;
+ background:linear-gradient(90deg,#895014,#ffe39a,#a96919);
+ transform:rotate(35deg)
 }
-
-h1 {
-  margin: 0;
-  color: var(--orange);
-  font-size: clamp(28px, 5vw, 44px);
-  letter-spacing: 2px;
-  text-shadow: 0 3px #8a4c00;
+.faucetHandle{
+ position:absolute;left:23px;top:5px;width:51px;height:10px;
+ border:2px solid #8a571a;border-radius:8px;
+ background:linear-gradient(#ffe9a7,#b77820);
+ transform-origin:center;transition:transform .4s
 }
-
-#status, #result {
-  text-align: center;
-  min-height: 24px;
-  font-weight: bold;
+.faucetHandle:before,.faucetHandle:after{
+ content:"";position:absolute;top:-5px;width:9px;height:17px;
+ border-radius:5px;background:linear-gradient(90deg,#9a5d18,#ffdf88)
 }
-
-#levelInfo, #moves {
-  font-size: 14px;
-  color: #e3f3ff;
-  text-align: center;
-}
-
-.levels, .actions {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.level-btn {
-  border: 1px solid #8fc9ed;
-  background: #0d5c94;
-  color: white;
-  border-radius: 20px;
-  padding: 8px 14px;
-  font-weight: bold;
-}
-
-.level-btn.active {
-  background: var(--orange);
-  border-color: #ffd18a;
-  color: #17314a;
-}
-
-.level-btn:disabled {
-  opacity: .42;
-}
-
-.playfield {
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(76px, 112px) minmax(0, 440px) minmax(76px, 112px);
-  gap: 5px;
-  align-items: stretch;
-  justify-content: center;
-}
-
-.side {
-  height: 100%;
-  display: grid;
-  grid-template-rows: repeat(var(--n), 1fr);
-  min-width: 0;
-}
-
-.device-pack {
-  position: relative;
-  min-width: 0;
-  width: 100%;
-  height: 100%;
-  text-align: center;
-}
-
-.device-pack.entry {
-  grid-row: 1;
-}
-
-.device-pack.exit {
-  grid-row: var(--n);
-}
-
-.label {
-  position: absolute;
-  width: 100%;
-  text-align: center;
-  font-size: 11px;
-  letter-spacing: .5px;
-  font-weight: 800;
-  color: #eaf6ff;
-  line-height: 1.15;
-  text-shadow: 0 1px 3px #06436d;
-  z-index: 4;
-}
-
-.entry .label {
-  bottom: calc(50% + 47px);
-}
-
-.exit .label {
-  bottom: calc(50% + 68px);
-}
-
-/* КРАН */
-
-#faucet {
-  width: 100px;
-  height: 76px;
-  position: absolute;
-  left: 50%;
-  top: calc(50% - 38px);
-  transform: translateX(-50%);
-}
-
-.faucet-body {
-  position: absolute;
-  left: 8px;
-  top: 27px;
-  width: 62px;
-  height: 29px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #ffc15c, #e27b00 65%, #a95300);
-  border: 2px solid #9a5000;
-  box-shadow: inset 0 3px 4px #fff7, 0 5px #874600;
-}
-
-.faucet-neck {
-  position: absolute;
-  left: 31px;
-  top: 13px;
-  width: 18px;
-  height: 19px;
-  background: linear-gradient(90deg, #a95a00, #ffb33d, #b96800);
-  border: 1px solid #9a5000;
-}
-
-.faucet-spout {
-  position: absolute;
-  left: 60px;
-  top: 34px;
-  width: 37px;
-  height: 16px;
-  border-radius: 0 8px 8px 0;
-  background: linear-gradient(180deg, #ffd079, #d87900);
-  border: 2px solid #995000;
-  border-left: 0;
-  box-shadow: inset 0 2px 3px #fff8;
-}
-
-.faucet-spout:after {
-  content: "";
-  position: absolute;
-  right: -2px;
-  top: 2px;
-  width: 6px;
-  height: 8px;
-  border-radius: 0 5px 5px 0;
-  background: #9d5700;
-}
-
-.faucet-handle {
-  position: absolute;
-  left: 15px;
-  top: 7px;
-  width: 50px;
-  height: 9px;
-  border-radius: 8px;
-  background: linear-gradient(#ffbd43, #d96b00);
-  border: 1px solid #934700;
-  transform: rotate(-25deg);
-  transform-origin: center;
-  box-shadow: 0 2px #844400;
-  transition: transform .25s;
-}
-
-.faucet-handle:before,
-.faucet-handle:after {
-  content: "";
-  position: absolute;
-  top: -5px;
-  width: 8px;
-  height: 17px;
-  border-radius: 5px;
-  background: linear-gradient(90deg, #b65e00, #ffcb68, #a75300);
-}
-
-.faucet-handle:before { left: 5px; }
-.faucet-handle:after { right: 5px; }
-
-#faucetBtn, .action-btn {
-  border: 0;
-  border-radius: 9px;
-  padding: 9px 8px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #17314a;
-  background: linear-gradient(#ffc15c, var(--orange));
-  box-shadow: 0 4px #a95f00;
-  max-width: 112px;
-
-
-width: 100%;
-  line-height: 1.15;
-}
-
-#faucetBtn {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + 43px);
-  transform: translateX(-50%);
-}
-
-#faucetBtn:disabled {
-  opacity: .65;
-}
+.faucetHandle:before{left:0}
+.faucetHandle:after{right:0}
+.faucet.open .faucetHandle{transform:rotate(35deg)}
+#openBtn{margin-top:15px;width:120px;padding:11px 5px;border-radius:11px}
 
 /* ИГРОВОЕ ПОЛЕ */
+#board{
+ display:grid;gap:4px;padding:9px;width:100%;aspect-ratio:1;
+ background:linear-gradient(145deg,#075093,#06396f);
+ border:3px solid #1769a8;border-radius:17px;
+ box-shadow:0 8px 18px #00325c88;
+ min-width:0
+}
+.tile{
+ position:relative;min-width:0;min-height:0;
+ overflow:hidden;border-radius:7px;
+ background:linear-gradient(145deg,#1769a7,#0b4b83);
+ border:1px solid #3985b9;cursor:pointer;
+ touch-action:manipulation
+}
+.tile.locked{cursor:not-allowed}
+.lockMark{
+ position:absolute;right:2px;top:2px;z-index:5;
+ font-size:clamp(9px,1.7vw,15px)
+}
+.pipe{position:absolute;inset:0}
+.arm{
+ display:none;position:absolute;
+ background:linear-gradient(90deg,#965710,#ffdf76 30%,#e8a52e 67%,#9b5b13);
+ border:1px solid #8b5818;border-radius:5px;
+ box-shadow:inset 0 2px 3px #fff9,0 1px 3px #422300
+}
+.arm.n{left:39%;top:-2%;width:22%;height:53%}
+.arm.e{right:-2%;top:39%;width:53%;height:22%}
+.arm.s{left:39%;bottom:-2%;width:22%;height:53%}
+.arm.w{left:-2%;top:39%;width:53%;height:22%}
+.pipeCenter{
+ position:absolute;left:30%;top:30%;width:40%;height:40%;
 
-#board {
-  --n: 3;
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  max-width: 440px;
-  display: grid;
-  grid-template-columns: repeat(var(--n), 1fr);
-  grid-template-rows: repeat(var(--n), 1fr);
-  gap: 0;
-  padding: 0;
-  border: 3px solid #0b4d79;
-  border-radius: 13px;
-  overflow: hidden;
-  background: #0e568b;
-  box-shadow: 0 15px 32px #00305280;
+
+border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ffe9a1,#d99525 55%,#8e5313);
+ border:2px solid #9a641e;box-shadow:inset 0 2px 4px #fff8
 }
 
-.tile {
-  position: relative;
-  overflow: hidden;
-  min-width: 0;
-  min-height: 0;
-  border: 1px solid #4a9bd0;
-  background: linear-gradient(145deg, #2586c4, #12649f);
-  padding: 0;
-  touch-action: manipulation;
-  cursor: pointer;
+/* ДВИЖЕНИЕ ГАЗА */
+.tile.flowing .arm,.tile.flowing .pipeCenter{
+ filter:brightness(1.7) drop-shadow(0 0 7px #5feaff);
+ animation:gasGlow .6s ease-in-out infinite alternate
 }
-
-.tile:active {
-  filter: brightness(1.16);
-}
-
-.tile.locked {
-  background: linear-gradient(145deg, #1d6798, #104c78);
-  cursor: not-allowed;
-}
-
-.tile.locked:after {
-  content: "🔒";
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  font-size: clamp(8px, 1.4vw, 12px);
-  z-index: 3;
-}
-
-.pipeSvg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.pipeBase {
-  fill: none;
-  stroke: #9a5200;
-  stroke-width: 29;
-  stroke-linecap: round;
-}
-
-.pipeMetal {
-  fill: none;
-  stroke: #ff9900;
-  stroke-width: 21;
-  stroke-linecap: round;
-}
-
-.pipeShine {
-  fill: none;
-  stroke: #fff0c3;
-  stroke-width: 4;
-  stroke-linecap: round;
-  opacity: .85;
-}
-
-.hubOuter {
-  fill: #b56600;
-  stroke: #854400;
-  stroke-width: 3;
-}
-
-.hubInner {
-  fill: #ffb12b;
-  stroke: #ffe0a6;
-  stroke-width: 2;
+@keyframes gasGlow{
+ from{opacity:.75}
+ to{opacity:1}
 }
 
 /* АНИМАЦИЯ УТЕЧКИ */
-
-.leak {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, #e9fcff 20%, #a7edff 42%, #65d8ff 60%, transparent 76%);
-  box-shadow: 0 0 10px #9cecff;
-  pointer-events: none;
-  z-index: 8;
-  transform: translate(-50%, -50%);
-  animation: gas 1.4s ease-out forwards;
+.leak{
+ position:absolute;z-index:8;width:9px;height:9px;
+ border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle,#fff 0%,#d9fbff 35%,#72dfff 70%,transparent);
+ box-shadow:0 0 9px #baf5ff;
+ animation:leakMove 1.15s ease-out forwards
+}
+@keyframes leakMove{
+ 0%{opacity:0;transform:translate(0,0) scale(.5)}
+ 20%{opacity:1}
+ 100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(2.5)}
 }
 
-@keyframes gas {
-  0% {
-    opacity: .95;
-    transform: translate(-50%, -50%) scale(.3);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(3.5);
-  }
+/* ПЛИТА, ВИД СПЕРЕДИ */
+.stove{
+ width:100%;max-width:180px;height:270px;
+ position:relative;margin:0 auto;
+ border:4px solid #737b7d;border-radius:12px 12px 5px 5px;
+ background:linear-gradient(100deg,#fff 0%,#e6eeee 28%,#f8ffff 55%,#b7d5c9 100%);
+ box-shadow:inset -8px 0 10px #536a66,0 5px 8px #00345b88;
+}
+.stoveTop{
+ position:absolute;left:-5px;right:-5px;top:-8px;height:48px;
+ border:4px solid #35383a;border-radius:12px 12px 8px 8px;
+ background:linear-gradient(#85898a,#f3f4f3 35%,#777c7d 85%,#282a2b);
+ box-shadow:0 4px 5px #253b45
+}
+.burners{
+ position:absolute;left:5px;right:5px;top:3px;
+ display:flex;justify-content:space-around;align-items:center
+}
+.burner{
+ width:25px;height:17px;border-radius:50%;
+ border:3px solid #303334;
+ background:radial-gradient(ellipse,#191b1d 30%,#666 55%,#202223 75%);
+ box-shadow:0 0 2px 2px #bbb
+}
+.controlPanel{
+ position:absolute;left:5px;right:5px;top:48px;height:37px;
+ border:2px solid #aeb5b4;border-radius:5px;
+ background:linear-gradient(90deg,#fff,#e4e9e7 50%,#b9c9c4);
+ display:flex;align-items:center;justify-content:space-around
+}
+.knob{
+ width:19px;height:19px;border-radius:50%;
+ border:3px solid #888e8e;
+ background:radial-gradient(circle at 35% 30%,#c9cece,#54595a 65%,#222);
+ box-shadow:0 2px 3px #777
+}
+.ovenWindow{
+ position:absolute;left:17%;right:17%;top:99px;height:90px;
+ border:4px solid #303638;
+ background:linear-gradient(135deg,#d9dede,#7f898c 45%,#353b3e);
+ box-shadow:inset 0 0 0 3px #c5cbca, inset 0 0 15px #101719;
+ overflow:hidden
+}
+.ovenWindow:before{
+ content:"";position:absolute;left:-20%;top:0;width:38%;height:100%;
+ transform:skewX(-35deg);
+ background:#fff5
+}
+.ovenHandle{
+ position:absolute;left:18%;right:18%;top:89px;height:9px;
+ border-radius:8px;background:linear-gradient(#777,#292d2e);
+ border:1px solid #202526
+}
+.lowerDoor{
+ position:absolute;left:5px;right:5px;top:198px;height:60px;
+ border-top:4px solid #858d8d;
+ background:linear-gradient(100deg,#fff,#e9f4f0 60%,#b9d4c9)
+}
+.lowerHandle{
+ position:absolute;left:18%;right:18%;top:209px;height:9px;
+ border-radius:8px;background:linear-gradient(#777,#292d2e);
+ border:1px solid #202526
+}
+.stoveBase{
+ position:absolute;left:-8px;right:-8px;bottom:-8px;height:13px;
+ background:linear-gradient(#b8c0c0,#646b6b);
+ border:2px solid #454c4c
+}
+.flameRow{
+ position:absolute;left:8px;right:8px;top:24px;
+ display:flex;justify-content:space-around;pointer-events:none
+}
+.flame{
+ width:22px;height:0;opacity:0;position:relative;
+ transition:height .3s,opacity .3s
+}
+.flame:before{
+ content:"";position:absolute;bottom:0;left:0;right:0;height:31px;
+ background:radial-gradient(ellipse at 50% 90%,#fff 0%,#8af5ff 20%,#20aaff 48%,#075be5 70%,transparent 75%);
+ filter:drop-shadow(0 0 7px #48dfff);
+ transform:scaleY(.3);transform-origin:bottom
+}
+.flame.on{height:34px;opacity:1}
+.flame.on:before{animation:blueFire .2s infinite alternate}
+@keyframes blueFire{
+ from{transform:scaleY(.8) scaleX(.9)}
+ to{transform:scaleY(1.15) scaleX(1.05)}
 }
 
-/* ГАЗОВАЯ ПЛИТА */
+#nextBtn{display:none;margin:8px auto}
+#restart{margin:8px}
+.hint{font-size:13px;color:#d3eaff;margin:15px auto;max-width:650px}
 
-#stove {
-  width: 100px;
-  height: 124px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #edf4f7, #9fb6c5 52%, #6e899b);
-  padding: 7px;
-  box-shadow: inset 0 2px 4px #fff, 0 5px #3d647d;
-  border: 1px solid #52758b;
-  position: absolute;
-  left: 50%;
-  top: calc(50% - 62px);
-  transform: translateX(-50%);
-}
-
-#stove:before {
-  content: "";
-  position: absolute;
-  left: -9px;
-  top: 56px;
-  width: 10px;
-  height: 12px;
-  background: linear-gradient(#ffc15c, #d87900);
-  border-radius: 3px 0 0 3px;
-  border: 1px solid #985100;
-}
-
-.burners {
-  height: 66px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 5px;
-}
-
-.burner {
-  border-radius: 50%;
-  background: radial-gradient(circle, #26333b 0 27%, #111b22 30% 49%, #84949d 52% 64%, #3e4c54 67% 77%, #c2cbd0 80%);
-  position: relative;
-  box-shadow: inset 0 1px 2px #fff8;
-}
-
-.flame {
-  position: absolute;
-  left: 30%;
-  right: 30%;
-  bottom: 16%;
-  height: 65%;
-  border-radius: 50% 50% 42% 42%;
-  background: radial-gradient(ellipse at 50% 75%, #fff 0 12%, #c8f7ff 23%, #55d4ff 43%, #168cff 68%, #0754c7 82%, transparent 84%);
-  filter: drop-shadow(0 0 5px #168cff);
-  opacity: 0;
-  transform: scaleY(.2);
-  transform-origin: bottom;
-}
-
-.flame.on {
-  opacity: 1;
-  animation: flicker .18s infinite alternate;
-}
-
-@keyframes flicker {
-  to {
-    transform: scaleY(1.08) scaleX(.9);
-  }
-}
-
-.stove-front {
-  height: 39px;
-  margin-top: 7px;
-  border-radius: 5px;
-  background: linear-gradient(#64747d, #27343c);
-  border: 4px solid #c5d0d5;
-  position: relative;
-}
-
-.stove-front:before {
-  content: "";
-  position: absolute;
-  left: 7px;
-  right: 7px;
-  top: 5px;
-  height: 3px;
-  border-radius: 3px;
-  background: #aebdc5;
-}
-
-#result {
-  min-height: 24px;
-  color: #ffe0a6;
-  max-width: 700px;
-}
-
-.action-btn {
-  max-width: 180px;
-  padding: 11px 15px;
-  font-size:
+max-width:650px{
+ body{padding:12px 4px 25px}
+ .game{grid-template-columns:75px minmax(0,1fr) 105px;gap:5px}
 
 
-12px;
-}
-
-#nextLevel {
-  background: linear-gradient(#75d99b, #26a85d);
-  box-shadow: 0 4px #14703b;
-  color: #082c18;
-  display: none;
-}
-
-.hint {
-  font-size: 12px;
-  color: #e2f2ff;
-  text-align: center;
-  max-width: 640px;
-  line-height: 1.4;
-}
-
-max-width: 600px {
-  main {
-    padding: 14px 5px 24px;
-    gap: 9px;
-  }
-
-  .playfield {
-    grid-template-columns: minmax(62px, 76px) minmax(0, 1fr) minmax(62px, 76px);
-    gap: 2px;
-  }
-
-  #faucet {
-    transform: translateX(-50%) scale(.78);
-  }
-
-  #stove {
-    transform: translateX(-50%) scale(.78);
-  }
-
-  .label {
-    font-size: 9px;
-    letter-spacing: 0;
-  }
-
-  #faucetBtn {
-    font-size: 9px;
-    padding: 7px 3px;
-  }
-
-  #board {
-    border-width: 2px;
-  }
+.deviceLabel{font-size:10px;margin-bottom:7px}
+ .faucet{transform:scale(.75);transform-origin:center}
+ #openBtn{width:72px;font-size:10px;padding:9px 2px;margin-top:8px}
+ .stove{transform:scale(.88);transform-origin:top center;margin-bottom:-32px}
+ #board{gap:2px;padding:5px;border-width:2px}
+ .levels{gap:5px}
+ .levelBtn{padding:10px 11px;font-size:12px}
+ #instruction{font-size:14px}
+ .devicePack{width:100%}
 }
 </style>
 </head>
-
 <body>
-<main>
 
 <h1>ПУТЬ ГАЗА</h1>
-
 <div id="levelInfo">Уровень 1 из 3 · Поле 3 × 3</div>
 
 <div class="levels">
-  <button class="level-btn active" data-level="0">Уровень 1</button>
-  <button class="level-btn" data-level="1" disabled>Уровень 2 🔒</button>
-  <button class="level-btn" data-level="2" disabled>Уровень 3 🔒</button>
+ <button class="levelBtn active" id="level1">Уровень 1</button>
+ <button class="levelBtn" id="level2" disabled>Уровень 2 🔒</button>
+ <button class="levelBtn" id="level3" disabled>Уровень 3 🔒</button>
 </div>
 
-<div id="status">Поверни трубы, чтобы соединить кран с плитой</div>
+<div id="instruction">Поверни трубы, чтобы соединить кран с плитой</div>
 <div id="moves">Ходы: 0</div>
+<div id="status">Собери непрерывный путь от крана до плиты</div>
 
-<div class="playfield" id="playfield">
+<div class="game" id="game">
+ <section class="side">
+  <div class="devicePack entry">
+   <div class="deviceLabel">ГАЗОВЫЙ КРАН</div>
+   <div class="faucet" id="faucet">
+    <div class="faucetNeck"></div>
+    <div class="faucetHandle"></div>
+    <div class="faucetBody"></div>
+    <div class="faucetOutlet"></div>
+   </div>
+   <button class="action" id="openBtn">ОТКРЫТЬ КРАН</button>
+  </div>
+ </section>
 
-  <section class="side" id="leftSide">
-    <div class="device-pack entry">
-      <div class="label">ГАЗОВЫЙ КРАН</div>
-      <div id="faucet">
-        <div class="faucet-neck"></div>
-        <div class="faucet-body"></div>
-        <div class="faucet-spout"></div>
-        <div class="faucet-handle" id="handle"></div>
-      </div>
-      <button id="faucetBtn">ОТКРЫТЬ КРАН</button>
+ <div id="board"></div>
+
+ <section class="side">
+  <div class="devicePack exit">
+   <div class="deviceLabel">ГАЗОВАЯ ПЛИТА</div>
+   <div class="stove">
+    <div class="stoveTop">
+     <div class="burners">
+      <i class="burner"></i><i class="burner"></i>
+      <i class="burner"></i><i class="burner"></i>
+     </div>
     </div>
-  </section>
-
-  <div id="board" aria-label="Игровое поле"></div>
-
-  <section class="side" id="rightSide">
-    <div class="device-pack exit">
-      <div class="label">ГАЗОВАЯ ПЛИТА</div>
-      <div id="stove">
-        <div class="burners" id="burners"></div>
-        <div class="stove-front"></div>
-      </div>
+    <div class="controlPanel">
+     <i class="knob"></i><i class="knob"></i>
+     <i class="knob"></i><i class="knob"></i>
     </div>
-  </section>
-
+    <div class="ovenHandle"></div>
+    <div class="ovenWindow"></div>
+    <div class="lowerDoor"></div>
+    <div class="lowerHandle"></div>
+    <div class="stoveBase"></div>
+    <div class="flameRow">
+     <i class="flame"></i><i class="flame"></i>
+     <i class="flame"></i><i class="flame"></i>
+    </div>
+   </div>
+  </div>
+ </section>
 </div>
 
 <div id="result"></div>
+<button class="action" id="nextBtn">СЛЕДУЮЩИЙ УРОВЕНЬ →</button>
 
-<div class="actions">
-  <button class="action-btn" id="restart">ЗАНОВО</button>
-  <button class="action-btn" id="nextLevel">СЛЕДУЮЩИЙ УРОВЕНЬ</button>
+<button class="action" id="restart">НАЧАТЬ ЗАНОВО</button>
+<div class="hint">
+ Нажимай на трубы, чтобы поворачивать их. Участки с замком неподвижны.
+ Открой кран, когда закончишь собирать путь.
 </div>
-
-<div class="hint" id="hint">
-  Нажимай на трубы, чтобы поворачивать их. Неподвижные участки отмечены замком.
-</div>
-
-</main>
-
-<script src="https://unpkg.com/@vkontakte/vk-bridge@2.5.1/dist/browser.min.js"></script>
-
-<script>
-if (window.vkBridge && typeof window.vkBridge.send === "function") {
-  window.vkBridge.send("VKWebAppInit").catch(function(e) {
-    console.warn("VK Bridge init:", e);
-  });
-}
-</script>
 
 <script>
 (() => {
+"use strict";
 
-const U = 1;
-const R = 2;
-const D = 4;
-const L = 8;
-
-const bits = [U, R, D, L];
-const dr = [-1, 0, 1, 0];
-const dc = [0, 1, 0, -1];
-const opp = [D, L, U, R];
-
-const board = document.querySelector("#board");
-const status = document.querySelector("#status");
-const movesEl = document.querySelector("#moves");
-const btn = document.querySelector("#faucetBtn");
-const handle = document.querySelector("#handle");
-const result = document.querySelector("#result");
-const levelInfo = document.querySelector("#levelInfo");
-const hint = document.querySelector("#hint");
-const nextBtn = document.querySelector("#nextLevel");
-const playfield = document.querySelector("#playfield");
-
-const levels = [
-  { n: 3, locked: 0, name: "Лёгкий" },
-  { n: 5, locked: 5, name: "Средний" },
-  { n: 7, locked: 12, name: "Сложный" }
+const SIZE=[3,5,7];
+const LOCKS=[0,4,10];
+const DIR=[
+ {bit:1,dr:-1,dc:0,op:4,name:"n"},
+ {bit:2,dr:0,dc:1,op:8,name:"e"},
+ {bit:4,dr:1,dc:0,op:1,name:"s"},
+ {bit:8,dr:0,dc:-1,op:2,name:"w"}
 ];
 
-let level = 0;
-let moves = 0;
-let moveLimit = 999;
-let ended = false;
-let solvedMasks = [];
-let cells = [];
-let flames = [];
-let unlocked = [true, false, false];
+const $=id=>document.getElementById(id);
+const board=$("board"),status=$("status"),movesText=$("moves");
+const info=$("levelInfo"),result=$("result"),faucet=$("faucet");
+const openBtn=$("openBtn"),nextBtn=$("nextBtn");
+const levelButtons=[ $("level1"),$("level2"),$("level3") ];
+const flameEls=[...document.querySelectorAll(".flame")];
 
-function rotate(mask) {
-  return ((mask << 1) & 15) | ((mask & 8) >> 3);
+let level=0,unlocked=1,cells=[],targetMasks=[];
+let moves=0,moveLimit=Infinity,gasOpen=false,won=false;
+let leakTimer=null,flowTimers=[];
+
+function rotate(mask){
+ return ((mask<<1)&15)|((mask>>3)&1);
 }
+function rotateN(mask,n){
+ for(let i=0;i<n;i++)mask=rotate(mask);
+ return mask;
+}
+function minTurns(a,b){
+ for(let i=0;i<4;i++){
+  if(a===b)return i;
+  a=rotate(a);
+ }
+ return 0;
+}
+function routeFor(n){
+ const a=[];
+ for(let r=0;r<n;r++){
+  if(r%2===0){
+   for(let c=0;c<n;c++)a.push({r,c});
+  }else{
+   for(let c=n-1;c>=0;c--)a.push({r,c});
+  }
+ }
+ return a;
+}
+function createSolution(n){
+ const route=routeFor(n),masks=Array(n*n).fill(0);
+ route.forEach((p,i)=>{
+  let mask=0;
+  if(i===0)mask|=8;
+  else{
+   const q=route[i-1];
+   if(q.r<p.r)mask|=1;
+   if(q.r>p.r)mask|=4;
+   if(q.c<p.c)mask|=8;
+   if(q.c>p.c)mask|=2;
+  }
+  if(i===route.length-1)mask|=2;
+  else{
+   const q=route[i+1];
+   if(q.r<p.r)mask|=1;
+   if(q.r>p.r)mask|=4;
+   if(q.c<p.c)mask|=8;
+   if(q.c>p.c)mask|=2;
+  }
+  masks[p.r*n+p.c]=mask;
+ });
+ return masks;
+}
+function clearAnimations(){
+ if(leakTimer)clearInterval(leakTimer);
 
-function svgEl(tag, attrs) {
-  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
 
-  Object.entries(attrs).forEach(([key, value]) => {
-    el.setAttribute(key, value);
+leakTimer=null;
+ flowTimers.forEach(clearTimeout);
+ flowTimers=[];
+ document.querySelectorAll(".tile").forEach(t=>t.classList.remove("flowing"));
+}
+function closeGas(){
+ gasOpen=false;
+ faucet.classList.remove("open");
+ openBtn.textContent="ОТКРЫТЬ КРАН";
+ clearAnimations();
+}
+function resetDevices(){
+ closeGas();
+ won=false;
+ openBtn.disabled=false;
+ flameEls.forEach(f=>f.classList.remove("on"));
+ result.textContent="";
+ nextBtn.style.display="none";
+}
+function startLevel(num){
+ if(num>=unlocked)return;
+ level=num;
+ const n=SIZE[level];
+ targetMasks=createSolution(n);
+ const candidates=[];
+ for(let i=1;i<n*n-1;i++)candidates.push(i);
+ for(let i=candidates.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [candidates[i],candidates[j]]=[candidates[j],candidates[i]];
+ }
+ const fixed=new Set(candidates.slice(0,LOCKS[level]));
+ cells=[];
+ moves=0;
+ let needed=0;
+ for(let i=0;i<n*n;i++){
+  const locked=fixed.has(i);
+  const target=targetMasks[i];
+  let turns=0;
+  if(!locked){
+   turns=1+Math.floor(Math.random()*3);
+   needed+=minTurns(rotateN(target,turns),target);
+  }
+  cells.push({
+   mask:rotateN(target,turns),
+   target:target,
+   locked:locked,
+   el:null
   });
-
-  return el;
+ }
+ moveLimit=level===2?needed+3:Infinity;
+ drawBoard();
+ resetDevices();
+ updateInfo();
+ status.textContent="Собери непрерывный путь от крана до плиты.";
 }
+function drawBoard(){
+ const n=SIZE[level];
+ board.innerHTML="";
+ board.style.gridTemplateColumns=`repeat(${n},1fr)`;
+ board.style.gridTemplateRows=`repeat(${n},1fr)`;
 
-/* Создание маршрута через всё поле */
+ // Кран и плита точно выравниваются по центрам первой и последней строки.
+ const rowCenter=50/n;
+ $("game").style.setProperty("--entry-y",rowCenter+"%");
+ $("game").style.setProperty("--exit-y",(100-rowCenter)+"%");
 
-function makePath(n) {
-  const path = [];
-
-  for (let r = 0; r < n; r++) {
-    if (r % 2 === 0) {
-      for (let c = 0; c < n; c++) {
-        path.push([r, c]);
-      }
-    } else {
-      for (let c = n - 1; c >= 0; c--)
-SVG namespace
-www.w3.org
-
-
-{
-        path.push([r, c]);
-      }
-    }
-  }
-
-  return path;
-}
-
-/* Создание правильных соединений */
-
-function masksFromPath(path, n) {
-  const masks = Array(n * n).fill(0);
-
-  path.forEach((p, i) => {
-    const [r, c] = p;
-    let mask = 0;
-
-    if (i === 0) {
-      mask |= L;
-    } else {
-      const [pr, pc] = path[i - 1];
-
-      if (pr < r) mask |= U;
-      if (pr > r) mask |= D;
-      if (pc < c) mask |= L;
-      if (pc > c) mask |= R;
-    }
-
-    if (i === path.length - 1) {
-      mask |= R;
-    } else {
-      const [nr, nc] = path[i + 1];
-
-      if (nr < r) mask |= U;
-      if (nr > r) mask |= D;
-      if (nc < c) mask |= L;
-      if (nc > c) mask |= R;
-    }
-
-    masks[r * n + c] = mask;
+ cells.forEach(cell=>{
+  const tile=document.createElement("div");
+  tile.className="tile"+(cell.locked?" locked":"");
+  const pipe=document.createElement("div");
+  pipe.className="pipe";
+  DIR.forEach(d=>{
+   const arm=document.createElement("i");
+   arm.className="arm "+d.name;
+   pipe.appendChild(arm);
   });
-
-  return masks;
-}
-
-/* Отрисовка труб */
-
-function draw(cell) {
-  cell.svg.innerHTML = `
-    <defs>
-      <linearGradient id="gold${cell.idx}" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#d97900"/>
-        <stop offset=".3" stop-color="#ffad19"/>
-        <stop offset=".58" stop-color="#ffe18a"/>
-        <stop offset="1" stop-color="#e17b00"/>
-      </linearGradient>
-    </defs>
-  `;
-
-  for (let d = 0; d < 4; d++) {
-    if (!(cell.mask & bits[d])) continue;
-
-    const x = 50 + dc[d] * 50;
-    const y = 50 + dr[d] * 50;
-    const path = `M 50 50 L ${x} ${y}`;
-
-    cell.svg.appendChild(svgEl("path", {
-      d: path,
-      class: "pipeBase"
-    }));
-
-    cell.svg.appendChild(svgEl("path", {
-      d: path,
-      class: "pipeMetal",
-      stroke: `url(#gold${cell.idx})`
-    }));
-
-    cell.svg.appendChild(svgEl("path", {
-      d: path,
-      class: "pipeShine"
-    }));
+  const center=document.createElement("i");
+  center.className="pipeCenter";
+  pipe.appendChild(center);
+  if(cell.locked){
+   const lock=document.createElement("span");
+   lock.className="lockMark";
+   lock.textContent="🔒";
+   tile.appendChild(lock);
   }
-
-  cell.svg.appendChild(svgEl("circle", {
-    cx: 50,
-    cy: 50,
-    r: 14,
-    class: "hubOuter"
-  }));
-
-  cell.svg.appendChild(svgEl("circle", {
-    cx: 50,
-    cy: 50,
-    r: 10,
-    class: "hubInner"
-  }));
+  tile.appendChild(pipe);
+  tile.addEventListener("click",()=>turnCell(cell));
+  cell.el=tile;
+  board.appendChild(tile);
+  renderCell(cell);
+ });
 }
-
-/* Кнопки уровней */
-
-function updateLevelButtons() {
-  document.querySelectorAll(".level-btn").forEach((b, i) => {
-    b.classList.toggle("active", i === level);
-    b.disabled = !unlocked[i];
-    b.textContent = `Уровень ${i + 1}${unlocked[i] ? "" : " 🔒"}`;
-  });
+function renderCell(cell){
+ const arms=cell.el.querySelectorAll(".arm");
+ DIR.forEach((d,i)=>{
+  arms[i].style.display=(cell.mask&d.bit)?"block":"none";
+ });
 }
-
-/* Создание конфорок */
-
-function makeBurners() {
-  const root = document.querySelector("#burners");
-
-  root.innerHTML = "";
-  flames = [];
-
-  for (let i = 0; i < 4; i++) {
-    const burner = document.createElement("div");
-    burner.className = "burner";
-
-    const flame = document.createElement("div");
-    flame.className = "flame";
-
-    burner.appendChild(flame);
-    root.appendChild(burner);
-    flames.push(flame);
-  }
+function updateInfo(){
+ const n=SIZE[level];
+ info.textContent=`Уровень ${level+1} из 3 · Поле ${n} × ${n}`;
+ movesText.textContent=level===2?
+  `Ходы: ${moves} / ${moveLimit}`:`Ходы: ${moves}`;
+ const descriptions=[
+  "Поверни трубы, чтобы соединить кран с плитой",
+  "Неподвижные трубы 🔒 нельзя поворачивать",
+  "Сложный уровень: замки и ограничение ходов"
+ ];
+ $("instruction").textContent=descriptions[level];
+ levelButtons.forEach((b,i)=>{
+  b.classList.toggle("active",i===level);
+  b.disabled=i>=unlocked;
+  b.textContent=`Уровень ${i+1}`+(i>=unlocked?" 🔒":"");
+ });
 }
-
-/* Запуск уровня */
-
-function startLevel(index) {
-  level = index;
-
-  const cfg = levels[level];
-  const n = cfg.n;
-
-  moves = 0;
-  ended = false;
-
-  result.textContent = "";
-  status.textContent = "Поверни трубы, чтобы соединить кран с плитой";
-
-  btn.disabled = false;
-  btn.textContent = "ОТКРЫТЬ КРАН";
-
-  handle.style.transform = "rotate(-25deg)";
-  nextBtn.style.display = "none";
-
-  levelInfo.textContent =
-    `Уровень ${level + 1} из 3 · Поле ${n} × ${n} · ${cfg.name}`;
-
-  movesEl.textContent = "Ходы: 0";
-
-  board.style.setProperty("--n", n);
-  board.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
-  board.style.gridTemplateRows = `repeat(${n}, 1fr)`;
-
-  playfield.style.setProperty("--n", n);
-
-  document.querySelectorAll(".side").forEach(side => {
-    side.style.setProperty("--n", n);
-    side.style.gridTemplateRows = `repeat(${n}, 1fr)`;
-  });
-
-  board.innerHTML = "";
-  cells = [];
-
-  makeBurners();
-
-  const path = makePath(n);
-  solvedMasks = masksFromPath(path, n);
-
-  const fixed = new Set();
-
-  if (cfg.locked) {
-    for (let k = 1; k <= cfg.locked; k++) {
-      const p = Math.floor(k * (n * n - 1) / (cfg.locked + 1));
-      fixed.add(p);
-    }
+function turnCell(cell){
+ if(won||cell.locked)return;
+ if(level===2&&moves>=moveLimit){
+  status.textContent="Лимит ходов исчерпан. Начни уровень заново.";
+  return;
+ }
+ cell.mask=rotate(cell.mask);
+ moves++;
+ renderCell(cell);
+ updateInfo();
+ if(gasOpen){
+  if(isSolved())winGame();
+  else{
+   status.textContent="Газ всё ещё выходит из негерметичных соединений.";
+   showLeaks();
   }
-
-  let required = 0;
-
-  /* Сначала создаём все трубы и считаем нужные ходы */
-
-  solvedMasks.forEach((mask, idx) => {
-    const tile = document.createElement("button");
-
-    tile.className = "tile";
-    tile.setAttribute(
-      "aria-label",
-      `Труба ${Math.floor(idx / n) + 1}, ${idx % n + 1}`
-    );
-
-    const svg = svgEl("svg", {
-      viewBox: "0 0 100 100",
-      class:
-Not Found
-cfg.name
-
-
-"pipeSvg",
-      "aria-hidden": "true"
-    });
-
-    tile.appendChild(svg);
-    board.appendChild(tile);
-
-    let current = mask;
-    let turns = 0;
-
-    if (!fixed.has(idx)) {
-      turns = 1 + Math.floor(Math.random() * 3);
-
-      for (let j = 0; j < turns; j++) {
-        current = rotate(current);
-      }
-
-      required += turns;
-    }
-
-    const cell = {
-      idx,
-      r: Math.floor(idx / n),
-      c: idx % n,
-      mask: current,
-      tile,
-      svg,
-      locked: fixed.has(idx)
-    };
-
-    if (cell.locked) {
-      tile.classList.add("locked");
-      tile.title = "Неподвижная труба";
-    }
-
-    cells.push(cell);
-    draw(cell);
-  });
-
-  moveLimit = level === 0
-    ? 999
-    : Math.max(required + 3, Math.ceil(required * 1.18));
-
-  /* Теперь назначаем обработчики поворота */
-
-  cells.forEach(cell => {
-    cell.tile.addEventListener("click", () => {
-
-      if (ended || cell.locked) return;
-
-      if (moves >= moveLimit) {
-        status.textContent = "Лимит ходов достигнут! Открой кран для проверки.";
-        return;
-      }
-
-      cell.mask = rotate(cell.mask);
-
-      draw(cell);
-
-      moves++;
-
-      movesEl.textContent = level === 0
-        ? `Ходы: ${moves}`
-        : `Ходы: ${moves} / ${moveLimit}`;
-
-      if (moves >= moveLimit) {
-        status.textContent = "Это последний ход! Теперь проверь соединение.";
-      }
-    });
-  });
-
-  movesEl.textContent = level === 0
-    ? "Ходы: 0"
-    : `Ходы: 0 / ${moveLimit}`;
-
-  if (level === 0) {
-    hint.textContent =
-      "Нажимай на трубы, чтобы поворачивать их. Соедини все участки от крана до плиты.";
-  } else if (level === 1) {
-    hint.textContent =
-      "На поле есть неподвижные трубы 🔒. Их нельзя поворачивать — используй их как ориентир.";
-  } else {
-    hint.textContent =
-      "Сложный уровень: много неподвижных труб и ограничение ходов. Планируй каждый поворот.";
-  }
-
-  updateLevelButtons();
+ }else{
+  status.textContent="Труба повернута. Продолжай собирать маршрут.";
+ }
 }
-
-/* Проверка внешних соединений */
-
-function externalAllowed(cell, d, n) {
-  return (cell.idx === 0 && d === L) ||
-         (cell.idx === n * n - 1 && d === R);
+function isSolved(){
+ return cells.every(c=>c.mask===c.target);
 }
-
-/* Поиск всех мест утечки */
-
-function leaks() {
-  const n = levels[level].n;
-  const out = [];
-
-  cells.forEach(cell => {
-    bits.forEach((bit, d) => {
-
-      if (!(cell.mask & bit)) return;
-
-      if (externalAllowed(cell, d, n)) return;
-
-      const nr = cell.r + dr[d];
-      const nc = cell.c + dc[d];
-
-      if (
-        nr < 0 ||
-        nr >= n ||
-        nc < 0 ||
-        nc >= n ||
-        !(cells[nr * n + nc].mask & opp[d])
-      ) {
-        out.push({ cell, d });
-      }
-    });
-  });
-
-  return out;
-}
-
-/* Проверка правильного маршрута */
-
-function success() {
-  const n = levels[level].n;
-
-  /* Все трубы должны стоять правильно */
-
-  for (let i = 0; i < cells.length; i++) {
-    if (cells[i].mask !== solvedMasks[i]) {
-      return false;
-    }
-  }
-
-  /* Проверяем, что маршрут соединяет все клетки */
-
-  const seen = new Set([0]);
-  const queue = [0];
-
-  while (queue.length) {
-    const cell = cells[queue.shift()];
-
-    for (let d = 0; d < 4; d++) {
-      if (!(cell.mask & bits[d])) continue;
-
-      const nr = cell.r + dr[d];
-      const nc = cell.c + dc[d];
-
-      if (nr >= 0 && nr < n && nc >= 0 && nc < n) {
-        const next = nr * n + nc;
-
-        if (
-          (cells[next].mask & opp[d]) &&
-          !seen.has(next)
-        ) {
-          seen.add(next);
-          queue.push(next);
-        }
-      }
-    }
-  }
-
-  return seen.size === n * n;
-}
-
-/* Анимация выхода газа */
-
-function emitLeaks(list) {
-  if (!list.length) {
-    list = [{ cell: cells[0], d: L }];
-  }
-
-  list.forEach(({ cell, d }) => {
-
-    for (let j = 0; j < 7; j++) {
-      const puff = document.createElement("i");
-
-      puff.className = "leak";
-
-      puff.style.left = (50 + dc[d] * 50) + "%";
-      puff.style.top = (50 + dr[d] * 50) + "%";
-
-      puff.style.setProperty(
-        "--dx",
-        (dc[d] * 38 + (Math.random() * 24 - 12)) + "px"
-      );
-
-      puff.style.setProperty(
-        "--dy",
-        (dr[d] * 38 + (Math.random() * 24 - 12)) + "px"
-      );
-
-      cell.tile.appendChild(puff);
-
-      setTimeout(() =>
-
-
-puff.remove(), 1500);
-    }
-  });
-}
-
-/* Открытие крана и проверка */
-
-btn.addEventListener("click", () => {
-
-  if (ended) return;
-
-  ended = true;
-
-  btn.disabled = true;
-  btn.textContent = "КРАН ОТКРЫТ";
-
-  handle.style.transform = "rotate(25deg)";
-
-  if (success()) {
-
-    status.textContent = "Газ безопасно дошёл до плиты!";
-
-    if (level < 2) {
-      result.textContent =
-        `Уровень ${level + 1} пройден! Отличная работа — следующий уровень открыт.`;
-
-      unlocked[level + 1] = true;
-      nextBtn.style.display = "inline-block";
-
-    } else {
-      result.textContent =
-        "Поздравляем! Ты прошёл все три уровня игры «Путь газа»!";
-
-      nextBtn.style.display = "none";
-    }
-
-    /* Последовательное зажигание конфорок */
-
-    flames.forEach((flame, i) => {
-      setTimeout(() => {
-        flame.classList.add("on");
-      }, i * 180);
-    });
-
-    updateLevelButtons();
-
-  } else {
-
-    status.textContent = "Обнаружена утечка газа!";
-
-    result.textContent =
-      "Соединение собрано неправильно. Найди разрывы и попробуй снова.";
-
-    emitLeaks(leaks());
-  }
-});
-
-/* Перезапуск */
-
-document.querySelector("#restart").addEventListener("click", () => {
-  startLevel(level);
-});
-
-/* Следующий уровень */
-
-nextBtn.addEventListener("click", () => {
-  if (level < 2 && unlocked[level + 1]) {
-    startLevel(level + 1);
-  }
-});
-
-/* Переключение доступных уровней */
-
-document.querySelectorAll(".level-btn").forEach(button => {
-  button.addEventListener("click", () => {
-    const i = Number(button.dataset.level);
-
-    if (unlocked[i]) {
-      startLevel(i);
-    }
-  });
-});
-
-/* Первый запуск */
-
-startLevel(0);
-
-})();
-</script>
-
-</body>
-</html>
-
-
-
-
-
+function findLeaks(){
+ const n=SIZE[level],bad=[];
+ cells.forEach(cell=>{
+  const r=Math.floor(cells.indexOf(cell)/n);
+  const c=cells.indexOf(cell)%n;
+  DIR.forEach(d=>{
+   if(!(cell.mask&d.bit))return;
+   if(cell===cells[0]&&d.bit===8)return;
+   if(cell===cells[n*n-1]&&d.bit===2)return;
+   const nr=r+d.dr,nc=c+d.dc;
+   if(nr<0||nr>=n||nc<0||nc>=n){
