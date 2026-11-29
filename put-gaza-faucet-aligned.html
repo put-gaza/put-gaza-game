@@ -5,179 +5,165 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Путь газа</title>
 <style>
-:root{--blue:#1778be;--orange:#ff9900;--deep:#0b4d79;--gold:#ffb21a}
+:root{--blue:#1778be;--deep:#0b4d79;--orange:#ff9900;--gold:#ffbf26}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:linear-gradient(145deg,#2588c6,#0d568b);font-family:Arial,sans-serif;color:#fff}
-main{width:min(980px,100%);margin:auto;padding:20px 14px 28px;text-align:center}
-h1{margin:0 0 8px;color:var(--orange);font-size:clamp(28px,5vw,44px);letter-spacing:2px;text-shadow:0 3px #8b4e00}
-#status{min-height:24px;font-weight:bold}#moves{font-size:14px;color:#d7edff;margin-bottom:12px}
-.stage{position:relative;width:min(100%,660px);margin:0 auto 14px;padding:0 94px}
-#board{display:grid;grid-template-columns:repeat(3,1fr);aspect-ratio:1;border:3px solid #0b4d7b;border-radius:15px;overflow:hidden;background:#0d568b;box-shadow:0 14px 30px #002b4b66}
-.tile{position:relative;min-width:0;min-height:0;border:1px solid #3b91c8;background:linear-gradient(145deg,#2c8bc8,#12649f);padding:0;touch-action:manipulation}
-.tile:active{filter:brightness(1.15)}.pipeSvg{width:100%;height:100%;display:block}
-.pipeBase{fill:none;stroke:#0b4e7e;stroke-width:27;stroke-linecap:round}
-.pipeMetal{fill:none;stroke:var(--gold);stroke-width:20;stroke-linecap:round}
+body{margin:0;min-height:100vh;padding:14px 10px 28px;background:radial-gradient(ellipse at 50% 20%,#258bd0 0%,#0861a7 68%,#064574 100%);font-family:Arial,sans-serif;color:#fff;text-align:center}
+main{width:min(980px,100%);margin:auto}
+h1{margin:2px 0 5px;color:#ffad43;font-size:clamp(30px,5vw,46px);letter-spacing:2px;text-shadow:0 3px 2px #8b4e00}
+#levelInfo{font-size:16px;color:#d9ecff;margin:5px 0 12px}
+.levels{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:10px 0 13px}
+.levelBtn,.action{border:0;border-radius:22px;padding:11px 16px;font-weight:bold;font-size:14px;cursor:pointer;color:#fff;background:linear-gradient(#238bd1,#07528c);box-shadow:0 4px 0 #06416c}
+.levelBtn.active,.action{color:#69400d;background:linear-gradient(#ffdc88,#e69b29);box-shadow:0 4px 0 #a85e13}
+.levelBtn:disabled{opacity:.55;cursor:not-allowed}
+#instruction{font-weight:bold;font-size:17px;margin:9px 0 7px}
+#moves{font-size:16px;margin:6px 0;color:#e4f3ff}
+#status{min-height:24px;color:#e1f2ff;font-size:15px;margin:5px 0}
+#result{min-height:25px;margin:5px 0 8px;font-weight:bold;color:#ffe09a}
+.stage{position:relative;width:min(100%,660px);margin:14px auto 8px;padding:0 88px}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;width:100%;aspect-ratio:1;border:3px solid #0b4d7b;border-radius:15px;overflow:hidden;background:#0d568b;box-shadow:0 12px 25px #002b4b66;position:relative;z-index:1}
+.tile{position:relative;min-width:0;min-height:0;border:1px solid #3b91c8;border-radius:5px;background:linear-gradient(145deg,#2c8bc8,#12649f);padding:0;touch-action:manipulation;cursor:pointer;overflow:hidden}
+#board.gas-locked .tile{cursor:not-allowed}
+.tile:active{filter:brightness(1.2)}.tile.locked{cursor:not-allowed;background:linear-gradient(145deg,#1c689e,#104a79)}
+.pipeSvg{width:100%;height:100%;display:block}
+.pipeBase{fill:none;stroke:#80500d;stroke-width:27;stroke-linecap:round;stroke-linejoin:round}
+.pipeMetal{fill:none;stroke-width:20;stroke-linecap:round;stroke-linejoin:round}
 .pipeShine{fill:none;stroke:#fff1b7;stroke-width:4;stroke-linecap:round;opacity:.8}
-.hubOuter{fill:#d87900;stroke:#8f4e00;stroke-width:3}.hubInner{fill:#ff9900;stroke:#ffd18a;stroke-width:2}
-.appliance{position:absolute;width:132px;display:flex;align-items:center;justify-content:center}
+.hubOuter{fill:#d87900;stroke:#8f4e00;stroke-width:3}.hubInner{fill:#ffb21a;stroke:#ffe09a;stroke-width:2}
+.tile.flowing{background:linear-gradient(145deg,#2c8bc8,#12649f)}
+.tile.flowing .pipeMetal{filter:drop-shadow(0 0 5px #ffe58a)}
+.pipeFlow{fill:none;stroke:#fff7b2;stroke-width:4;stroke-linecap:round;stroke-dasharray:7 13;opacity:0}
+.tile.flowing .pipeFlow{opacity:1;animation:gasFlow .75s linear infinite}
+@keyframes gasFlow{to{stroke-dashoffset:-40}}
+.lock{position:absolute;z-index:3;right:3px;top:2px;font-size:clamp(10px,1.8vw,15px);text-shadow:0 1px 3px #003}
+.appliance{position:absolute;width:118px;display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none}
 .appliance svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 5px 3px #002e4d55)}
-#tap{left:94px;top:16.6667%;transform:translate(-100%,-50%);height:140px}
-#stove{right:94px;bottom:0;transform:translateX(100%);height:158px}
-.appliance-label{position:absolute;font-size:10px;font-weight:bold;letter-spacing:.5px;color:#d7edff;white-space:nowrap}
-#tap .appliance-label{left:0;top:-18px}#stove .appliance-label{right:0;bottom:-13px}
-#tap #faucetBtn{position:absolute;left:50%;bottom:-45px;transform:translateX(-50%);white-space:nowrap;padding:8px 10px;font-size:11px;z-index:3}
-button{cursor:pointer}#faucetBtn,.restart{border:0;border-radius:10px;background:var(--orange);color:#17314a;font-weight:bold;padding:11px 16px;box-shadow:0 4px #a95f00}
-#faucetBtn{margin:10px 0 12px}#faucetBtn:disabled{opacity:.65}
-.flameGroup{opacity:0}.lit .flameGroup{opacity:1;animation:flameFlicker .16s infinite alternate;transform-origin:60px 35px}
-@keyframes flameFlicker{to{transform:scaleX(.93) scaleY(1.08)}}
+#tap{left:88px;top:16.6667%;transform:translate(-100%,-50%);height:116px}
+#stove{right:88px;top:83.3333%;transform:translate(100%,-50%);height:178px;width:116px}
+.appliance-label{position:absolute;font-size:10px;font-weight:bold;letter-spacing:.3px;color:#e2f2ff;white-space:nowrap;text-shadow:0 2px 3px #00345b}
+#tap .appliance-label{left:50%;top:-19px;transform:translateX(-50%)}
+#stove .appliance-label{left:50%;top:-18px;transform:translateX(-50%)}
+#faucetBtn{position:relative;z-index:3;margin:0 0 7px;border:0;border-radius:10px;background:linear-gradient(#ffdc88,#e69b29);color:#69400d;font-weight:bold;padding:10px 15px;box-shadow:0 4px 0 #a85e13;cursor:pointer}
+#faucetBtn:disabled{opacity:.65}
+#tap .faucetSvg{width:100%;height:auto;transform:translateY(-22px)}
+#tap #faucetBtn{position:absolute;top:calc(100% +
+
+
+2px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;padding:8px 10px;pointer-events:auto}
+.handle{transform-origin:75px 58px;transition:transform .35s}.open .handle{transform:rotate(32deg)}
+.flameGroup{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transition:opacity .08s ease}
+.flameGroup.on{opacity:1;animation:flameFlicker .16s infinite alternate}
+@keyframes flameFlicker{from{transform:scaleX(1) scaleY(1)}to{transform:scaleX(.93) scaleY(1.08)}}
 .flameOuter{fill:#168cff;stroke:#0754a8;stroke-width:1.5}.flameInner{fill:#b8f5ff}
-.leak{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fff9 25%,#fff4 50%,transparent 75%);pointer-events:none;z-index:5;transform:translate(-50%,-50%);animation:gas 1.5s ease-out forwards}
-@keyframes gas{to{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(3.2)}}
-#result{min-height:22px;font-weight:bold;color:#ffca69;margin:8px 0}
-@media(max-width:600px){main{padding:16px 8px}.stage{padding:0 55px}.appliance{width:76px}#tap{left:55px;top:16.6667%;height:108px;transform:translate(-100%,-50%)}#stove{right:55px;height:116px}#tap .appliance-label{top:-15px}#tap #faucetBtn{bottom:-39px;padding:7px 8px;font-size:9px}.appliance-label{font-size:8px;letter-spacing:0}#tap .appliance-label,#stove .appliance-label{bottom:-12px}}
+.leak{position:absolute;width:9px;height:9px;border-radius:50%;background:#eef5ff;box-shadow:0 0 12px #fff;pointer-events:none;z-index:5;transform:translate(-50%,-50%);animation:gasLeak 1.5s ease-out forwards}
+@keyframes gasLeak{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}15%{opacity:.95}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(2.2)}}
+.hint{font-size:13px;color:#d3eaff;margin:13px auto;max-width:650px;line-height:1.4}
+#nextBtn{display:none;margin:5px auto}
+max-width:650px{body{padding:10px 4px 22px}.stage{padding:0 57px;width:100%;max-width:520px}.appliance{width:76px}#tap{left:57px;height:92px}#stove{right:57px;width:76px;height:125px}.appliance-label{font-size:8px;letter-spacing:0}#tap .appliance-label,#stove .appliance-label{top:-15px}#board{gap:2px;padding:2px;border-width:2px}.levelBtn{padding:9px 11px;font-size:12px}#instruction{font-size:14px}#faucetBtn{font-size:10px;padding:8px 8px}.hint{font-size:11px}}
+max-width:380px{.stage{padding:0 48px}#tap{left:48px}#stove{right:48px}}
 </style>
 </head>
 <body>
 <main>
 <h1>ПУТЬ ГАЗА</h1>
-<div id="status">Поверни трубы, затем открой кран</div>
-<div id="moves">Ходы: 0</div>
+<div id="levelInfo">Уровень 1 из 3 · Поле 3 × 3</div>
+<div class="levels"><button class="levelBtn active" id="level1">Уровень 1</button><button class="levelBtn" id="level2" disabled>Уровень 2 🔒</button><button class="levelBtn" id="level3" disabled>Уровень 3 🔒</button></div>
+<div id="instruction">Поверни трубы, чтобы соединить кран с плитой</div>
+<div id="moves">Ходы: 0</div><div id="status">Собери непрерывный путь от крана до плиты</div>
 <div class="stage">
-  <!-- Кран расположен перед входной клеткой -->
-  <div id="tap" class="appliance">
-    <svg viewBox="0 0 150 160" role="img" aria-label="Реалистичный газовый кран">
-      <defs>
-        <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#ffe08a"/><stop offset=".35" stop-color="#ffad18"/><stop offset=".68" stop-color="#d87500"/><stop offset="1" stop-color="#8f4b00"/>
-        </linearGradient>
-        <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#e7f2f8"/><stop offset=".45" stop-color="#8ca7b8"/><stop offset="1" stop-color="#425d70"/>
-        </linearGradient>
-      </defs>
-      <!-- входной патрубок и корпус -->
-      <path d="M8 106H46V130H8Z" fill="url(#steel)" stroke="#263746" stroke-width="5"/>
-      <path d="M42 100H115V136H42Z" fill="url(#brass)" stroke="#263746" stroke-width="5"/>
-      <path d="M50 106H108" stroke="#fff0b5" stroke-width="4" opacity=".8"/>
-      <path d="M108 106H143V130H108Z" fill="url(#steel)" stroke="#263746" stroke-width="5"/>
-      <path d="M112 110H139" stroke="#fff" stroke-width="3" opacity=".7"/>
-      <!-- гайки -->
-      <path d="M5 100H23L29 106V130L23 136H5L0 130V106Z" fill="url(#steel)" stroke="#263746" stroke-width="4"/>
-      <path d="M127 100H145L150 106V130L145 136H127L121 130V106Z" fill="url(#steel)" stroke="#263746" stroke-width="4"/>
-      <!-- шток -->
-      <path d="M70 100V66H87V100Z" fill="url(#steel)" stroke="#263746" stroke-width="4"/>
-      <path d="M74 72H83" stroke="#fff" stroke-width="3"/>
-      <!-- ручка с округлыми концами -->
-      <path d="M42 58H111" stroke="#263746" stroke-width="19" stroke-linecap="round"/>
-      <path d="M42 58H111" stroke="url(#steel)" stroke-width="13" stroke-linecap="round"/>
-      <circle cx="42" cy="58" r="8" fill="#1778be" stroke="#263746" stroke-width="4"/>
-      <circle cx="111" cy="58" r="8" fill="#1778be" stroke="#263746" stroke-width="4"/>
-      <!-- крепёжные детали -->
-      <circle cx="79" cy="106" r="11" fill="url(#brass)" stroke="#263746" stroke-width="4"/>
-      <circle cx="79" cy="106" r="4" fill="#fff0b5"/>
-    </svg>
-    <button id="faucetBtn">ОТКРЫТЬ КРАН</button>
-    <div class="appliance-label">ГАЗОВЫЙ КРАН</div>
-  </div>
-  <div id="board" aria-label="Игровое поле 3 на 3"></div>
-  <!-- Плита стоит после выходной клетки; пламя над конфоркой -->
-  <div id="stove" class="appliance">
-    <svg viewBox="0 0 150 180" role="img" aria-label="Газовая плита с синей конфоркой">
-      <defs>
-        <linearGradient id="enamel" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#dceaf2"/><stop offset="1" stop-color="#8ba9bd"/>
-        </linearGradient>
-        <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#f8fcff"/><stop offset=".5" stop-color="#9bb3c2"/><stop offset="1" stop-color="#536c7d"/>
-        </linearGradient>
-      </defs>
-      <!-- верхняя панель и корпус -->
-      <rect x="14" y="46" width="122" height="122" rx="8" fill="url(#enamel)" stroke="#263746" stroke-width="5"/>
-      <rect x="8" y="40" width="134" height="20" rx="5" fill="url(#metal)" stroke="#263746" stroke-width="5"/>
-      <!-- решётка и конфорка на верхней плоскости -->
-      <ellipse cx="75" cy="39" rx="48" ry="15" fill="#263746"/>
-      <ellipse cx="75" cy="36" rx="42" ry="11" fill="#6b7d88" stroke="#263746" stroke-width="4"/>
-      <ellipse cx="75" cy="34" rx="30" ry="7" fill="#202c35" stroke="#b8cbd6" stroke-width="3"/>
-      <ellipse cx="75" cy="32" rx="17" ry="4" fill="#0c151c"/>
-      <!-- огонь именно над конфоркой -->
-      <g class="flameGroup">
-        <path class="flameOuter" d="M57 30C49 21 59 14 62 4C68 13 70 17 67 23C76 16 77 9 78 2C90 16 93 23 84 30Z"/>
-        <path class="flameInner" d="M67 30C62 23 69 18 72 12C77 20 80 25 75 30Z"/>
-      </g>
-      <!-- ручки -->
-      <g fill="url(#metal)" stroke="#263746" stroke-width="3">
-        <circle cx="38" cy="51" r="5"/><circle cx="60" cy="51" r="5"/><circle cx="90" cy="51" r="5"/><circle cx="112" cy="51" r="5"/>
-      </g>
-      <!-- дверца духовки -->
-      <rect x="27" y="72" width="96" height="75" rx="7" fill="#647b8a" stroke="#263746" stroke-width="5"/>
-      <rect x="35" y="80" width="80" height="58" rx="4" fill="#263746" stroke="#d7e5ed" stroke-width="3"/>
-      <path d="M48 89H102" stroke="#8299a8" stroke-width="3" opacity=".6"/>
-      <path d="M48 153H102" stroke="#263746" stroke-width="6" stroke-linecap="round"/>
-      <!-- ножки -->
-      <path d="M24 168V176M126 168V176" stroke="#263746" stroke-width="8" stroke-linecap="round"/>
-    </svg>
-    <div class="appliance-label">ГАЗОВАЯ ПЛИТА</div>
-  </div>
+<div id="tap" class="appliance">
+<svg class="faucetSvg" viewBox="0 0 150 160" role="img" aria-label="Золотистый газовый кран">
+<defs><linearGradient id="brass" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#ffe9a4"/><stop offset=".38" stop-color="#f5bd4b"/><stop offset=".72" stop-color="#c27a17"/><stop offset="1" stop-color="#8d4e0c"/></linearGradient><linearGradient id="brassDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdf8a"/><stop offset="1" stop-color="#a96313"/></linearGradient></defs>
+<path d="M22 103H112V132H22Z" fill="url(#brass)" stroke="#805016" stroke-width="4"/><path d="M29 108H103" stroke="#fff0b5" stroke-width="3" opacity=".8"/>
+<path d="M103 110H143V128H103Z" fill="url(#brassDark)" stroke="#805016" stroke-width="4"/><path d="M59 103L69 73H84L91 103Z" fill="url(#brassDark)" stroke="#805016" stroke-width="3"/>
+<g id="valveHandle" class="handle"><path d="M47 64L108 35" stroke="#805016" stroke-width="17" stroke-linecap="round"/><path d="M47 62L108 33" stroke="url(#brass)" stroke-width="11" stroke-linecap="round"/><circle cx="47" cy="62" r="7" fill="#d18a24" stroke="#805016" stroke-width="3"/><circle cx="108" cy="33" r="7" fill="#ffe5a0" stroke="#805016" stroke-width="3"/></g>
+<circle cx="78" cy="104" r="10" fill="url(#brass)" stroke="#805016" stroke-width="3"/>
+</svg><div class="appliance-label">ГАЗОВЫЙ КРАН</div><button id="faucetBtn">ОТКРЫТЬ КРАН</button>
 </div>
-<div id="result"></div>
-<button class="restart" id="restart">НОВАЯ ИГРА</button>
+<div id="board" aria-label="Игровое поле"></div>
+<div id="stove" class="appliance">
+<!-- Плита нарисована по присланному образцу: четыре конфорки сверху, четыре ручки, дверца духовки и нижний ящик. -->
+<svg viewBox="0 0 150 190" role="img" aria-label="Серебристая газовая плита с духовкой">
+<defs><linearGradient id="enamel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="#e7eeee"/><stop offset="1" stop-color="#b9d5ca"/></linearGradient><linearGradient
+
+
+id="metalTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#777"/><stop offset=".22" stop-color="#d8d8d8"/><stop offset=".55" stop-color="#777"/><stop offset="1" stop-color="#222"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c6c9ca"/><stop offset=".45" stop-color="#73797b"/><stop offset="1" stop-color="#292e30"/></linearGradient><linearGradient id="handleMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#555"/><stop offset=".5" stop-color="#252525"/><stop offset="1" stop-color="#777"/></linearGradient></defs>
+<!-- корпус -->
+<rect x="13" y="29" width="124" height="151" rx="5" fill="url(#enamel)" stroke="#343839" stroke-width="3"/>
+<!-- верхняя плита с четырьмя видимыми конфорками -->
+<path d="M10 28L17 4H133L140 28Z" fill="url(#metalTop)" stroke="#292d2e" stroke-width="4"/>
+<g stroke="#202425" stroke-width="3.2"><ellipse cx="29" cy="13" rx="19" ry="6" fill="#25292a"/><ellipse cx="60" cy="13" rx="19" ry="6" fill="#25292a"/><ellipse cx="91" cy="13" rx="19" ry="6" fill="#25292a"/><ellipse cx="122" cy="13" rx="15" ry="6" fill="#25292a"/></g>
+<g fill="none" stroke="#aeb4b5" stroke-width="1.8"><ellipse cx="29" cy="13" rx="13" ry="3"/><ellipse cx="60" cy="13" rx="13" ry="3"/><ellipse cx="91" cy="13" rx="13" ry="3"/><ellipse cx="122" cy="13" rx="10" ry="3"/></g>
+<!-- ЧЕТЫРЕ СИНИХ ЯЗЫЧКА ПЛАМЕНИ, каждый расположен точно над центром своей конфорки -->
+<g class="flameGroup"><g transform="translate(4.2 -5.6) scale(.34 .62)"><path class="flameOuter" d="M57 30C49 21 59 14 62 4C68 13 70 17 67 23C76 16 77 9 78 2C90 16 93 23 84 30Z"/><path class="flameInner" d="M67 30C62 23 69 18 72 12C77 20 80 25 75 30Z"/></g></g>
+<g class="flameGroup"><g transform="translate(35.2 -5.6) scale(.34 .62)"><path class="flameOuter" d="M57 30C49 21 59 14 62 4C68 13 70 17 67 23C76 16 77 9 78 2C90 16 93 23 84 30Z"/><path class="flameInner" d="M67 30C62 23 69 18 72 12C77 20 80 25 75 30Z"/></g></g>
+<g class="flameGroup"><g transform="translate(66.2 -5.6) scale(.34 .62)"><path class="flameOuter" d="M57 30C49 21 59 14 62 4C68 13 70 17 67 23C76 16 77 9 78 2C90 16 93 23 84 30Z"/><path class="flameInner" d="M67 30C62 23 69 18 72 12C77 20 80 25 75 30Z"/></g></g>
+<g class="flameGroup"><g transform="translate(102.3 -5.6) scale(.27 .62)"><path class="flameOuter" d="M57 30C49 21 59 14 62 4C68 13 70 17 67 23C76 16 77 9 78 2C90 16 93 23 84 30Z"/><path class="flameInner" d="M67 30C62 23 69 18 72 12C77 20 80 25 75 30Z"/></g></g>
+<!-- передняя панель с четырьмя ручками -->
+<rect x="20" y="31" width="110" height="27" rx="5" fill="url(#metalTop)" stroke="#4a4e4f" stroke-width="2"/>
+<rect x="24" y="35" width="102" height="18" rx="5" fill="#d8dddd" opacity=".85"/>
+<g stroke="#747b7c" stroke-width="2"><circle cx="37" cy="44" r="7" fill="url(#glass)"/><circle cx="63" cy="44" r="7" fill="url(#glass)"/><circle cx="89" cy="44" r="7" fill="url(#glass)"/><circle cx="115" cy="44" r="7" fill="url(#glass)"/></g>
+<g fill="none" stroke="#d5dddd" stroke-width="1.5"><path d="M33 40Q37 36 41 40"/><path d="M59 40Q63 36 67 40"/><path d="M85 40Q89 36 93 40"/><path d="M111 40Q115 36 119 40"/></g>
+<!-- ручка духовки -->
+<rect x="44" y="64" width="62" height="8" rx="4" fill="url(#handleMetal)" stroke="#333" stroke-width="1.5"/>
+<!-- стекло духовки -->
+<rect x="33" y="78" width="84" height="58" fill="url(#glass)" stroke="#292d2e" stroke-width="3"/>
+<rect x="37" y="82" width="76" height="50" fill="none" stroke="#d4d8d8" stroke-width="1.5"/>
+<path d="M38 83L64 83L38 110Z" fill="#fff" opacity=".23"/><path d="M77 83H110L69 132H43Z" fill="#fff" opacity=".16"/>
+<path d="M33 137H117" stroke="#363b3c" stroke-width="3"/>
+<!-- нижний выдвижной ящик -->
+<rect x="16" y="141" width="118" height="36" fill="url(#enamel)" stroke="#777f7e" stroke-width="2"/>
+<rect x="44" y="147" width="62" height="7" rx="3.5" fill="url(#handleMetal)" stroke="#333" stroke-width="1.2"/>
+<!-- нижний цоколь и ножки -->
+<path d="M8 177H142L140 185H10Z" fill="#92999a" stroke="#343839" stroke-width="2"/><path d="M18 184V189M132 184V189" stroke="#333"
+
+
+stroke-width="5"/>
+</svg><div class="appliance-label">ГАЗОВАЯ ПЛИТА</div>
+</div>
+</div>
+<div id="result"></div><button class="action" id="nextBtn">СЛЕДУЮЩИЙ УРОВЕНЬ →</button>
+<button class="action" id="restart">ЗАНОВО</button>
+<div class="hint">Нажимай на трубы, чтобы поворачивать их. Участки с замком неподвижны. Открой кран, когда закончишь собирать путь.</div>
 </main>
 <script>
-(() => {
- const NS='http://www.w3.org/2000/svg',N=3,U=1,R=2,D=4,L=8;
- const bits=[U,R,D,L],dr=[-1,0,1,0],dc=[0,1,0,-1],opp=[D,L,U,R];
- const board=document.querySelector('#board'),status=document.querySelector('#status'),movesEl=document.querySelector('#moves');
- const btn=document.querySelector('#faucetBtn'),result=document.querySelector('#result'),stove=document.querySelector('#stove');
- const cells=[];let moves=0,ended=false;
- const solved=[[L|R,L|R,L|D],[R|D,L|R,U|L],[U|R,L|R,L|R]];
- function rotate(mask){return ((mask<<1)&15)|((mask&8)>>3)}
- function svgEl(tag,attrs){const el=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));return el}
- function draw(cell){
-  cell.svg.innerHTML=`<defs><linearGradient id="gold${cell.idx}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d99b00"/><stop offset=".3" stop-color="#ffcf00"/><stop offset=".6" stop-color="#fff06a"/><stop offset="1" stop-color="#e6a900"/></linearGradient></defs>`;
-  for(let d=0;d<4;d++)if(cell.mask&bits[d]){
-   const path=`M 50 50 L ${50+dc[d]*50} ${50+dr[d]*50}`;
-   cell.svg.appendChild(svgEl('path',{d:path,class:'pipeBase'}));
-   cell.svg.appendChild(svgEl('path',{d:path,class:'pipeMetal',stroke:`url(#gold${cell.idx})`}));
-   cell.svg.appendChild(svgEl('path',{d:path,class:'pipeShine'}));
-  }
-  cell.svg.appendChild(svgEl('circle',{cx:50,cy:50,r:14,class:'hubOuter'}));
-  cell.svg.appendChild(svgEl('circle',{cx:50,cy:50,r:10,class:'hubInner'}));
- }
- function newGame(){
-  moves=0;ended=false;movesEl.textContent='Ходы: 0';status.textContent='Поверни трубы, затем открой кран';result.textContent='';
-  btn.disabled=false;stove.classList.remove('lit');board.innerHTML='';cells.length=0;
-  solved.flat().forEach((mask,idx)=>{
-   const tile=document.createElement('button');tile.className='tile';tile.setAttribute('aria-label',`Труба ${Math.floor(idx/3)+1}, ${idx%3+1}`);
-   const svg=svgEl('svg',{viewBox:'0 0 100 100',class:'pipeSvg','aria-hidden':'true'});tile.appendChild(svg);board.appendChild(tile);
-   let m=mask,turns=1+Math.floor(Math.random()*3);for(let j=0;j<turns;j++)m=rotate(m);
-   const cell={idx,r:Math.floor(idx/3),c:idx%3,mask:m,tile,svg};cells.push(cell);draw(cell);
-   tile.addEventListener('click',()=>{if(ended)return;cell.mask=rotate(cell.mask);draw(cell);moves++;movesEl.textContent='Ходы: '+moves});
-  });
- }
- function external(cell,d){return (cell.idx===0&&d===3)||(cell.idx===8&&d===1)}
- function leaks(){
-  const out=[];cells.forEach(cell=>bits.forEach((bit,d)=>{if(!(cell.mask&bit)||external(cell,d))return;
-   const nr=cell.r+dr[d],nc=cell.c+dc[d];if(nr<0||nr>=N||nc<0||nc>=N||!(cells[nr*N+nc].mask&opp[d]))out.push({cell,d})}));
-  return out;
- }
- function success(){
-  if(!(cells[0].mask&L)||!(cells[8].mask&R))return false;
-  for(const cell of cells)for(let d=0;d<4;d++)if(cell.mask&bits[d]){
-   if(external(cell,d))continue;const nr=cell.r+dr[d],nc=cell.c+dc[d];
-   if(nr<0||nr>=N||nc<0||nc>=N||!(cells[nr*N+nc].mask&opp[d]))return false;
-  }
-  const seen=new Set([0]),q=[0];while(q.length){const cell=cells[q.shift()];
-   for(let d=0;d<4;d++)if(cell.mask&bits[d]){const nr=cell.r+dr[d],nc=cell.c+dc[d];
-    if(nr>=0&&nr<N&&nc>=0&&nc<N){const n=nr*N+nc;if((cells[n].mask&opp[d])&&!seen.has(n)){seen.add(n);q.push(n)}}}}
-  return seen.size===9;
- }
- function emitLeaks(list){list.forEach(({cell,d})=>{for(let j=0;j<5;j++){const puff=document.createElement('i');puff.className='leak';
-  puff.style.left=(50+dc[d]*50)+'%';puff.style.top=(50+dr[d]*50)+'%';
-  puff.style.setProperty('--dx',(dc[d]*38+(Math.random()*16-8))+'px');puff.style.setProperty('--dy',(dr[d]*38+(Math.random()*16-8))+'px');
-  cell.tile.appendChild(puff);setTimeout(()=>puff.remove(),1600)}})}
- btn.addEventListener('click',()=>{if(ended)return;ended=true;btn.disabled=true;
-  if(success()){status.textContent='Газ безопасно дошёл до плиты!';result.textContent='Плита работает — отлично!';stove.classList.add('lit')}
-  else{status.textContent='Обнаружена утечка газа!';result.textContent='Газ выходит из незамкнутых концов труб. Поверни трубы и начни заново.';emitLeaks(leaks())}});
- document.querySelector('#restart').addEventListener('click',newGame);newGame();
+(()=>{
+'use strict';
+const U=1,R=2,D=4,L=8,bits=[U,R,D,L],dr=[-1,0,1,0],dc=[0,1,0,-1],opp=[D,L,U,R];
+const levels=[{n:3,locked:0,limit:false},{n:5,locked:4,limit:false},{n:7,locked:10,limit:true}];
+const $=id=>document.getElementById(id),board=$('board'),status=$('status'),movesEl=$('moves'),info=$('levelInfo'),result=$('result'),faucet=$('tap'),stove=$('stove'),btn=$('faucetBtn'),nextBtn=$('nextBtn');
+let level=0,unlocked=1,cells=[],solution=[],moves=0,moveLimit=Infinity,gasOpen=false,won=false,leakTimer=null,flowTimers=[],leakNodes=[];
+function rotate(mask){return ((mask<<1)&15)|((mask&8)>>3)}
+function turnsToTarget(mask,target){for(let i=0;i<4;i++){if(mask===target)return i;mask=rotate(mask)}return 0}
+function makePath(n){const p=[];for(let r=0;r<n;r++){if(r%2===0){for(let c=0;c<n;c++)p.push([r,c])}else{for(let c=n-1;c>=0;c--)p.push([r,c])}}return p}
+function masksFromPath(path,n){const masks=Array(n*n).fill(0);for(let i=0;i<path.length;i++){const [r,c]=path[i];let m=0;if(i===0)m|=L;else{const [pr,pc]=path[i-1];if(pr<r)m|=U;if(pr>r)m|=D;if(pc<c)m|=L;if(pc>c)m|=R}if(i===path.length-1)m|=R;else{const [nr,nc]=path[i+1];if(nr<r)m|=U;if(nr>r)m|=D;if(nc<c)m|=L;if(nc>c)m|=R}masks[r*n+c]=m}return masks}
+function svgEl(tag,attrs){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));return el}
+function drawCell(cell){cell.svg.innerHTML='';const defs=svgEl('defs',{}),grad=svgEl('linearGradient',{id:'pipeGold'+cell.i,x1:'0',y1:'0',x2:'1',y2:'0'});[['0','#b56c0b'],['.25','#ffcf36'],['.52','#fff09a'],['.78','#efa51c'],['1','#a85b08']].forEach(([o,c])=>grad.appendChild(svgEl('stop',{offset:o,'stop-color':c})));defs.appendChild(grad);cell.svg.appendChild(defs);
+ for(let d=0;d<4;d++)if(cell.mask&bits[d]){const x=50+dc[d]*50,y=50+dr[d]*50,path=`M50 50 L${x} ${y}`;cell.svg.appendChild(svgEl('path',{d:path,class:'pipeBase'}));cell.svg.appendChild(svgEl('path',{d:path,class:'pipeMetal',stroke:`url(#pipeGold${cell.i})`}));cell.svg.appendChild(svgEl('path',{d:path,class:'pipeShine'}));cell.svg.appendChild(svgEl('path',{d:path,class:'pipeFlow'}))}
+ cell.svg.appendChild(svgEl('circle',{cx:50,cy:50,r:14,class:'hubOuter'}));cell.svg.appendChild(svgEl('circle',{cx:50,cy:50,r:9,class:'hubInner'}));}
+function clearEffects(){if(leakTimer)clearInterval(leakTimer);leakTimer=null;flowTimers.forEach(clearTimeout);flowTimers=[];leakNodes.forEach(x=>x.remove());leakNodes=[];cells.forEach(c=>c.tile.classList.remove('flowing'))}
+function closeGas(){gasOpen=false;faucet.classList.remove('open');board.classList.remove('gas-locked');btn.textContent='ОТКРЫТЬ КРАН';clearEffects()}
+function resetState(){closeGas();won=false;btn.disabled=false;stove.querySelectorAll('.flameGroup').forEach(f=>f.classList.remove('on'));result.textContent='';nextBtn.style.display='none'}
+function updateInfo(){const def=levels[level];info.textContent=`Уровень ${level+1} из 3 · Поле ${def.n} × ${def.n}`;movesEl.textContent=def.limit?`Ходы: ${moves} / ${moveLimit}`:`Ходы: ${moves}`;const names=['Поверни трубы, чтобы соединить кран с плитой','Неподвижные трубы отмечены замком 🔒','Сложный уровень: замки и ограничение ходов'];$('instruction').textContent=names[level];[1,2,3].forEach((v,i)=>{const b=$('level'+v);b.disabled=i>=unlocked;b.classList.toggle('active',i===level);b.textContent=`Уровень ${v}`+(i>=unlocked?' 🔒':'')})}
+function startLevel(num){if(num>=unlocked)return;level=num;const def=levels[level],n=def.n;solution=masksFromPath(makePath(n),n);const candidates=Array.from({length:n*n-2},(_,i)=>i+1);for(let i=candidates.length-1;i>0;i--){const
+
+
+j=Math.floor(Math.random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]]}const locked=new Set(candidates.slice(0,def.locked));cells=[];moves=0;let needed=0;
+ for(let i=0;i<n*n;i++){const target=solution[i],isLocked=locked.has(i);let turns=0;if(!isLocked){turns=1+Math.floor(Math.random()*3);const current=Array.from({length:turns}).reduce(v=>rotate(v),target);needed+=turnsToTarget(current,target)}const cell={i,r:Math.floor(i/n),c:i%n,target,mask:isLocked?target:Array.from({length:turns}).reduce(v=>rotate(v),target),locked:isLocked};cells.push(cell)}
+ moveLimit=def.limit?needed+3:Infinity;drawBoard();resetState();status.textContent='Собери непрерывный путь от крана до плиты';updateInfo()}
+function drawBoard(){const n=levels[level].n;board.innerHTML='';board.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;board.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;cells.forEach(cell=>{const tile=document.createElement('button');tile.type='button';tile.className='tile'+(cell.locked?' locked':'');tile.setAttribute('aria-label',`Труба ${cell.r+1}, ${cell.c+1}${cell.locked?', неподвижная':''}`);const svg=svgEl('svg',{viewBox:'0 0 100 100',class:'pipeSvg','aria-hidden':'true'});tile.appendChild(svg);if(cell.locked){const lock=document.createElement('span');lock.className='lock';lock.textContent='🔒';tile.appendChild(lock)}cell.tile=tile;cell.svg=svg;drawCell(cell);tile.addEventListener('click',()=>turnCell(cell));board.appendChild(tile)})}
+function isSolved(){return cells.every(c=>c.mask===c.target)}
+function findLeaks(){const bad=[];cells.forEach(cell=>bits.forEach((bit,d)=>{if(!(cell.mask&bit))return;if(cell.i===0&&d===3)return;if(cell.i===cells.length-1&&d===1)return;const nr=cell.r+dr[d],nc=cell.c+dc[d],n=levels[level].n;if(nr<0||nr>=n||nc<0||nc>=n){bad.push({cell,d});return}const other=cells[nr*n+nc];if(!(other.mask&opp[d]))bad.push({cell,d})}));return bad}
+function emitLeak({cell,d}){for(let j=0;j<5;j++){const dot=document.createElement('i');dot.className='leak';const x=50+dc[d]*43,y=50+dr[d]*43;dot.style.left=x+'%';dot.style.top=y+'%';dot.style.setProperty('--dx',(dc[d]*34+(Math.random()*34-17))+'px');dot.style.setProperty('--dy',(dr[d]*34-25-Math.random()*35)+'px');dot.style.animationDelay=(j*.11)+'s';cell.tile.appendChild(dot);leakNodes.push(dot);setTimeout(()=>{dot.remove();leakNodes=leakNodes.filter(x=>x!==dot)},1800)}}
+function showLeaks(){if(!gasOpen||won)return;const bad=findLeaks();bad.forEach(emitLeak)}
+function startLeakAnimation(){clearEffects();showLeaks();leakTimer=setInterval(showLeaks,360)}
+function turnCell(cell){if(won||cell.locked)return;if(gasOpen){status.textContent='Сначала закрой газовый кран — при открытом кране трубы заблокированы.';return}if(level===2&&moves>=moveLimit){status.textContent='Лимит ходов исчерпан. Начни уровень заново.';return}cell.mask=rotate(cell.mask);drawCell(cell);moves++;updateInfo();status.textContent='Труба повернута. Продолжай собирать маршрут.'}
+function animateFlow(){const n=levels[level].n,path=makePath(n);path.forEach(([r,c],i)=>{const cell=cells[r*n+c],t=setTimeout(()=>{cell.tile.classList.add('flowing')},i*145);flowTimers.push(t)});const flameTime=path.length*145+300;const flames=[...stove.querySelectorAll('.flameGroup')];flames.forEach((f,i)=>flowTimers.push(setTimeout(()=>f.classList.add('on'),flameTime+i*100)))}
+function winGame(){if(won)return;won=true;clearEffects();status.textContent='Газ безопасно дошёл до плиты!';result.textContent='Отлично! Все соединения правильные!';btn.disabled=true;btn.textContent='КРАН ОТКРЫТ';animateFlow();if(level<2){unlocked=Math.max(unlocked,level+2);updateInfo();nextBtn.style.display='inline-block'}else result.textContent='ПОЗДРАВЛЯЕМ! ВСЕ ТРИ УРОВНЯ ПРОЙДЕНЫ!'}
+function toggleFaucet(){if(won)return;if(!gasOpen){gasOpen=true;faucet.classList.add('open');board.classList.add('gas-locked');btn.textContent='ЗАКРЫТЬ КРАН';if(isSolved())winGame();else{status.textContent='Утечка газа! Трубы заблокированы — сначала закрой кран, чтобы их повернуть.';result.textContent='Газ выходит из негерметичных
+
+
+соединений.';startLeakAnimation()}}else{closeGas();status.textContent='Кран закрыт. Теперь можно исправить трубы.';result.textContent=''}}
+btn.addEventListener('click',toggleFaucet);$('restart').addEventListener('click',()=>startLevel(level));nextBtn.addEventListener('click',()=>{if(level<2&&unlocked>level+1)startLevel(level+1)});[1,2,3].forEach((v,i)=>$('level'+v).addEventListener('click',()=>{if(i<unlocked)startLevel(i)}));startLevel(0);
 })();
 </script>
 </body>
